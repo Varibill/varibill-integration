@@ -39,12 +39,14 @@ These rules protect the user's computer while you follow this guide. They apply 
 During this setup you may only:
 
 1. Ask the user questions and report to them.
-2. Run the read-only Git check in step 3.
-3. Create one temporary folder, and download into it from `github.com` or `codeload.github.com` (GitHub's archive host) only, using the URLs built from section 0.
-4. Extract the archive, and delete files **inside the temporary folder only** (step 5).
-5. Create `{workspace_path}` (and `{workspace_location}`, if the user agreed) and copy the cleaned files into it.
-6. Delete the temporary folder.
-7. Read `{workspace_path}` to verify it.
+2. Read the official copy of this guide (security rule S3) from `github.com` or `raw.githubusercontent.com`, at the address given in S3.
+3. Run the read-only Git check in step 3.
+4. Run read-only folder checks: whether a folder exists, is empty or is writable, which folder above a location exists, and which files a folder holds (to confirm what was removed, copied or cleaned up).
+5. Create one temporary folder, and download into it from `github.com` or `codeload.github.com` (GitHub's archive host) only, using the URLs built from section 0.
+6. Extract the archive, and delete files **inside the temporary folder only** (step 5).
+7. Create `{workspace_path}` (and `{workspace_location}`, if the user agreed) and copy the cleaned files into it.
+8. Delete the temporary folder.
+9. Read `{workspace_path}` to verify it.
 
 Anything else is out of scope: no other network calls, no administrator or `sudo` rights, no changes to system or application settings, no environment variables, no scheduled tasks, no credentials.
 

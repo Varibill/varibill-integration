@@ -41,11 +41,18 @@ function Send-Records([string]$Endpoint, [object[]]$Records) {
 
     Write-Detail "Posting $($Records.Count) $Endpoint record(s) to $uri"
     try {
+        # -MaximumRedirection 0: don't follow redirects. The records would go elsewhere, or be dropped
+        # while the answer is still 200. A redirect then raises MaximumRedirectExceeded (caught below).
         $response = Invoke-WebRequest -Uri $uri -Method Post -Headers $headers -ContentType 'application/json' `
-            -Body $body -SkipHttpErrorCheck
+            -Body $body -SkipHttpErrorCheck -MaximumRedirection 0
     }
     catch {
-        Write-Host "$Endpoint post failed: $($_.Exception.Message)"
+        if ($_.FullyQualifiedErrorId -like 'MaximumRedirectExceeded*') {
+            Write-Host "$Endpoint post failed: the API answered with a redirect, which this sample does not follow."
+        }
+        else {
+            Write-Host "$Endpoint post failed: $($_.Exception.Message)"
+        }
         return $false
     }
 

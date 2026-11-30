@@ -27,6 +27,17 @@ MAX_ROWS = 50000  # the API accepts at most 50,000 records per request
 verbose = False
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuse redirects. Following one would send the Authorization header to wherever it points,
+    and a POST turned into a GET could answer 200 without the records being stored."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None  # urllib then raises HTTPError with the 3xx status
+
+
+opener = urllib.request.build_opener(NoRedirect)
+
+
 def detail(message):
     if verbose:
         print(message)
@@ -44,7 +55,7 @@ def send_records(args, endpoint, records):
     detail(f"Posting {len(records)} {endpoint} record(s) to {url}")
     request = urllib.request.Request(url, data=body, headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(request, timeout=120) as response:
+        with opener.open(request, timeout=120) as response:
             status, content = response.status, response.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as error:
         status, content = error.code, error.read().decode("utf-8", "replace")

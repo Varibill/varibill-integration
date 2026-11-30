@@ -49,13 +49,15 @@ These rules protect the user's computer and GitHub account while you follow this
 During this setup you may only:
 
 1. Ask the user questions and report to them.
-2. Run read-only checks: `git --version`, `gh --version`, `gh auth status`, `gh api user`, `gh org list`, `gh repo view`, `git config --get`, `git remote -v`, `git status`, `git log`, and `git rev-parse --is-inside-work-tree`.
-3. Create one temporary folder, and download into it from `github.com` or `codeload.github.com` (GitHub's archive host) only, using the URLs built from section 0.
-4. Extract the archive, and delete files **inside the temporary folder only** (step 7).
-5. Create `{workspace_path}` (and `{workspace_location}`, if the user agreed), and copy the cleaned files into it.
-6. In `{workspace_path}` only: `git init`, set `user.name` and `user.email` **for this repository only** (never `--global`), `git add`, `git commit`, `git remote add origin` with the user's new repository, and `git push` to `origin`.
-7. Create **one** new repository in the owner and with the name and visibility the user approved (`gh repo create`, or the user does it on github.com).
-8. Delete the temporary folder.
+2. Read the official copy of this guide (security rule S3) from `github.com` or `raw.githubusercontent.com`, at the address given in S3.
+3. Run read-only checks: `git --version`, `gh --version`, `gh auth status`, `gh api user`, `gh org list`, `gh repo view`, `git config --get`, `git remote -v`, `git status`, `git log`, `git ls-files`, and `git rev-parse --is-inside-work-tree`.
+4. Run read-only folder checks: whether a folder exists, is empty or is writable, which folder above a location exists, and which files a folder holds (to confirm what was removed, copied or cleaned up).
+5. Create one temporary folder, and download into it from `github.com` or `codeload.github.com` (GitHub's archive host) only, using the URLs built from section 0.
+6. Extract the archive, and delete files **inside the temporary folder only** (step 7).
+7. Create `{workspace_path}` (and `{workspace_location}`, if the user agreed), and copy the cleaned files into it.
+8. In `{workspace_path}` only: `git init`, set `user.name` and `user.email` **for this repository only** (never `--global`), `git add`, `git commit`, `git remote add origin` with the user's new repository, and `git push` to `origin`.
+9. Create **one** new repository in the owner and with the name and visibility the user approved (`gh repo create`, or the user does it on github.com).
+10. Delete the temporary folder.
 
 Anything else is out of scope: no forks, no pull requests or issues, no other remotes, no changes to repository settings, collaborators, secrets or Actions, no other network calls, no administrator or `sudo` rights, no changes to system or global Git settings, no environment variables, no scheduled tasks, no credentials.
 
@@ -406,11 +408,17 @@ if (-not $downloadRoot -or -not (Test-Path -LiteralPath (Join-Path $downloadRoot
 New-Item -ItemType Directory -Path $workspacePath -Force | Out-Null
 Get-ChildItem -LiteralPath $downloadRoot -Force | Copy-Item -Destination $workspacePath -Recurse
 
+# 'Stop' doesn't apply to git, so check each git command's exit code
 git -C $workspacePath init -b '{workspace_branch}'
+if ($LASTEXITCODE -ne 0) { throw 'git init failed.' }
 git -C $workspacePath config user.name $commitName
+if ($LASTEXITCODE -ne 0) { throw 'git config user.name failed.' }
 git -C $workspacePath config user.email $commitEmail
+if ($LASTEXITCODE -ne 0) { throw 'git config user.email failed.' }
 git -C $workspacePath add --all
+if ($LASTEXITCODE -ne 0) { throw 'git add failed.' }
 git -C $workspacePath commit -m 'Initial copy of Varibill Source Collector material' -m 'Copied from {repo_web_url} (branch {source_repo_branch}).'
+if ($LASTEXITCODE -ne 0) { throw 'git commit failed.' }
 
 Remove-Item -LiteralPath $tempPath -Recurse -Force
 ```
@@ -426,14 +434,16 @@ commit_email='{commit_email}'
 mkdir -p "$workspace_path"
 cp -R "${download_root:?}/." "$workspace_path/"
 
-git -C "$workspace_path" init -b '{workspace_branch}'
-git -C "$workspace_path" config user.name "$commit_name"
-git -C "$workspace_path" config user.email "$commit_email"
-git -C "$workspace_path" add --all
-git -C "$workspace_path" commit -m 'Initial copy of Varibill Source Collector material' -m 'Copied from {repo_web_url} (branch {source_repo_branch}).'
+git -C "$workspace_path" init -b '{workspace_branch}' || exit 1
+git -C "$workspace_path" config user.name "$commit_name" || exit 1
+git -C "$workspace_path" config user.email "$commit_email" || exit 1
+git -C "$workspace_path" add --all || exit 1
+git -C "$workspace_path" commit -m 'Initial copy of Varibill Source Collector material' -m 'Copied from {repo_web_url} (branch {source_repo_branch}).' || exit 1
 
 rm -rf -- "${temp_path:?}"
 ```
+
+If a `git` command fails, the snippet stops before it deletes the temporary folder. Show the user the error and don't continue to step 9. For example, a commit fails when the user's global Git settings require signed commits and no signing key is available; the user decides how to fix that.
 
 The commit message names the source as plain text only. It creates no link to the shared repository.
 

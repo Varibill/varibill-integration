@@ -41,7 +41,8 @@ In this guide you may only:
 
 1. Explain the options and answer the user's questions about them.
 2. Ask the user to choose.
-3. Read **one** setup guide from `raw.githubusercontent.com` or `github.com`, using the address built from section 0.
+3. Read the official copy of this guide (security rule S2) from `raw.githubusercontent.com` or `github.com`, at the address given in S2.
+4. Read **one** setup guide from `raw.githubusercontent.com` or `github.com`, using the address built from section 0.
 
 Nothing else: no downloads, no files or folders created or deleted, no commands that change anything, no sign-ins, no credentials.
 

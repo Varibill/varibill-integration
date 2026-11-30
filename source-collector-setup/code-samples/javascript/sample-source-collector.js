@@ -61,6 +61,9 @@ async function sendRecords(p, endpoint, records) {
       method: 'POST',
       headers,
       body: JSON.stringify(records),
+      // Don't follow redirects: the records would go elsewhere, or be dropped while the answer is still 200.
+      // The 3xx comes back as is, and response.ok is false.
+      redirect: 'manual',
       signal: AbortSignal.timeout(120000),
     });
     console.log(`${endpoint} response: HTTP ${response.status}`);
