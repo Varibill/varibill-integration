@@ -1,0 +1,18 @@
+<Parameters>
+  <stringField>Example value</stringField>
+  <optionalStringField />
+  <stringSecretField />
+  <noDisplayNameField />
+  <hiddenField>fixed-value</hiddenField>
+  <visibleField />
+  <guidField>00000000-0000-0000-0000-000000000000</guidField>
+  <integerField>5</integerField>
+  <decimalField>25.50</decimalField>
+  <dateonlyField>2026-01-01</dateonlyField>
+  <datetimeField>2026-01-01T00:00:00</datetimeField>
+  <datetimeoffsetField>2026-01-01T00:00:00+02:00</datetimeoffsetField>
+  <anyuriField>https://api.example.com/</anyuriField>
+  <booleanField>False</booleanField>
+  <listField>Monthly</listField>
+  <multiSelectListField>Licences</multiSelectListField>
+</Parameters>
