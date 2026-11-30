@@ -93,7 +93,7 @@ You can use this text:
 > - Every change is recorded, so you can see what changed and go back to an earlier version.
 > - Your work is backed up on GitHub, and you can share it with your team.
 > - The repository is yours alone: it is not linked to Varibill's repository, and your changes are never sent to Varibill.
-> - You need a GitHub account (free) and Git on your computer, and you sign in to GitHub yourself. GitHub's own command-line tool is helpful but optional.
+> - You need a GitHub account (free) and Git on your computer, and you sign in to GitHub yourself. GitHub's own command-line tool is recommended. On macOS and Linux you need either that tool or Git Credential Manager, so Git can sign in to GitHub.
 >
 > **2. Local workspace**
 > I create a new folder on your computer and copy Varibill's guides and samples into it.

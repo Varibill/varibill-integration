@@ -15,6 +15,7 @@
 'use strict';
 
 const REQUIRED = ['SourceCollectorAPI', 'TenantKey', 'SourceCollectorKey', 'SourceCollectorSecret'];
+const MAX_ROWS = 50000; // the API accepts at most 50,000 records per request
 
 let verbose = false;
 
@@ -74,7 +75,8 @@ async function sendRecords(p, endpoint, records) {
 async function main() {
   // -------------------------------------------------------------------------
   // Step 1: read the parameters
-  // The schema already checks ranges and types, so only convert the text and apply defaults here.
+  // The sample can run without a parameter schema, so it checks RowCount itself before sending
+  // anything. The other values only need converting and defaults.
   // -------------------------------------------------------------------------
   const p = parseArguments(process.argv.slice(2));
 
@@ -83,7 +85,12 @@ async function main() {
     return 1;
   }
 
-  const rows = value(p, 'RowCount') === '' ? 10 : parseInt(value(p, 'RowCount'), 10);
+  const rowText = value(p, 'RowCount') || '10';
+  if (!/^[0-9]+$/.test(rowText) || Number(rowText) < 1 || Number(rowText) > MAX_ROWS) {
+    console.log(`RowCount must be a whole number from 1 to ${MAX_ROWS}.`);
+    return 1;
+  }
+  const rows = Number(rowText);
   const prefix = value(p, 'IdentifierPrefix') || 'Demo';
   const sendUnrated = value(p, 'SendUnrated').toLowerCase() !== 'false'; // empty = true
   const sendRated = value(p, 'SendRated').toLowerCase() !== 'false';     // empty = true

@@ -48,10 +48,18 @@ function Show-Responses([string]$WorkingFolder, [datetime]$Since) {
 
 # ---------------------------------------------------------------------------
 # Step 1: read the parameters, load the module
-# The schema already checks ranges and types, and the module checks the four required values,
-# so only convert the text and apply defaults here.
+# The module checks the four required values. The sample can run without a parameter schema,
+# so it checks RowCount itself before sending anything. The other values only need converting and defaults.
 # ---------------------------------------------------------------------------
-$rows = if ($RowCount) { [int]$RowCount } else { 10 }
+$maxRows = 50000   # the same limit as the other samples: the API's maximum records per request
+$rowText = "$RowCount".Trim()
+if (-not $rowText) { $rowText = '10' }
+# Digits only, at most 5 of them (so [int] can't overflow), then the range
+if ($rowText -notmatch '^[0-9]{1,5}$' -or [int]$rowText -lt 1 -or [int]$rowText -gt $maxRows) {
+    Write-Host "RowCount must be a whole number from 1 to $maxRows."
+    exit 1
+}
+$rows = [int]$rowText
 $prefix = if ($IdentifierPrefix) { $IdentifierPrefix } else { 'Demo' }
 $doUnrated = $SendUnrated -ne 'False'      # empty = True (-ne and -eq ignore case)
 $doRated = $SendRated -ne 'False'          # empty = True

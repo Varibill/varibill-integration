@@ -13,6 +13,7 @@ Example:
 import argparse
 import base64
 import json
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -21,6 +22,7 @@ from datetime import datetime, timezone
 VARIBILL_PARAMETERS = ["SourceCollectorAPI", "TenantKey", "SourceCollectorKey", "SourceCollectorSecret", "SourceCollectorPath"]
 SAMPLE_PARAMETERS = ["RowCount", "IdentifierPrefix", "SendUnrated", "SendRated", "VerboseOutput"]
 REQUIRED = ["SourceCollectorAPI", "TenantKey", "SourceCollectorKey", "SourceCollectorSecret"]
+MAX_ROWS = 50000  # the API accepts at most 50,000 records per request
 
 verbose = False
 
@@ -60,20 +62,26 @@ def main():
 
     # -----------------------------------------------------------------------
     # Step 1: read the parameters
-    # The schema already checks ranges and types, so only convert the text and apply defaults here.
+    # The sample can run without a parameter schema, so it checks RowCount itself before sending
+    # anything. The other values only need converting and defaults.
     # -----------------------------------------------------------------------
     parser = argparse.ArgumentParser(description="Sample Varibill Source Collector", allow_abbrev=False)
     for name in VARIBILL_PARAMETERS + SAMPLE_PARAMETERS:
         parser.add_argument(f"--{name}", default="")
     args, unknown = parser.parse_known_args()
     if unknown:
-        print(f"Ignoring unknown argument(s): {' '.join(a for a in unknown if a.startswith('-'))}")
+        # Don't print the arguments themselves: a mistyped name can carry a secret value.
+        print(f"Ignoring {len(unknown)} unknown argument(s); check the parameter names.")
 
     if not all(getattr(args, name) for name in REQUIRED):
         print(f"{', '.join(REQUIRED)} are required.")
         return 1
 
-    rows = int(args.RowCount or 10)
+    row_text = args.RowCount.strip() or "10"
+    if not re.fullmatch(r"[0-9]+", row_text) or not 1 <= int(row_text) <= MAX_ROWS:
+        print(f"RowCount must be a whole number from 1 to {MAX_ROWS}.")
+        return 1
+    rows = int(row_text)
     prefix = args.IdentifierPrefix or "Demo"
     send_unrated = args.SendUnrated.lower() != "false"  # empty = True
     send_rated = args.SendRated.lower() != "false"      # empty = True
