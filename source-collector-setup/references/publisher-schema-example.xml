@@ -1,0 +1,24 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:element name="Parameters">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="stringField" type="xs:string" displayName="String Field" minimum="5" maximum="100" />
+        <xs:element name="optionalStringField" type="xs:string" displayName="Optional String Field" maximum="250" />
+        <xs:element name="stringSecretField" type="xs:string" displayName="String Secret Field" secret="true" minimum="1" maximum="200" />
+        <xs:element name="noDisplayNameField" type="xs:string" maximum="150" />
+        <xs:element name="hiddenField" type="xs:string" displayName="Hidden Field" visible="false" />
+        <xs:element name="visibleField" type="xs:string" displayName="Visible Field" visible="true" secret="false" />
+        <xs:element name="guidField" type="xs:guid" displayName="Guid Field" />
+        <xs:element name="integerField" type="xs:integer" displayName="Integer Field" minimum="0" maximum="10" />
+        <xs:element name="decimalField" type="xs:decimal" displayName="Decimal Field" minimum="20" maximum="30" decimalPlaces="2" />
+        <xs:element name="dateonlyField" type="xs:dateonly" displayName="Date Only Field" />
+        <xs:element name="datetimeField" type="xs:datetime" displayName="Date Time Field" />
+        <xs:element name="datetimeoffsetField" type="xs:datetimeoffset" displayName="Date Time Offset Field" />
+        <xs:element name="anyuriField" type="xs:anyuri" displayName="URI Field" maximum="200" />
+        <xs:element name="booleanField" type="xs:boolean" displayName="Boolean Field" />
+        <xs:element name="listField" type="xs:list" displayName="List Field" commaSeparatedlist="Daily,Weekly,Monthly" />
+        <xs:element name="multiSelectListField" type="xs:list" displayName="Multi-Select List Field" commaSeparatedlist="Licences,Storage,Backup" isMultiSelect="true" />
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>
