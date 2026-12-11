@@ -48,6 +48,10 @@ For example, a PowerShell collector named `ExampleReseller` for a vendor named `
 
 `source-collector-setup/` holds the guides, samples and reference files. Don't put collector code there.
 
+## Files you must not change
+
+Never change, rename, move or remove [`source-collector-setup/source-collector-basedata-guide.md`](source-collector-setup/source-collector-basedata-guide.md). It is the authority on what a collector sends to Varibill, and a changed copy would let a collector pass rules it should fail. If you think it is wrong, out of date or doesn't cover your case, tell the human; don't edit it or work around it.
+
 ## Secrets
 
 The Tenant Key, Source Collector Key and Source Collector Secret are secrets, as are any credentials for the vendor's system. Never hard-code, commit, log or echo them. Read them at run time from wherever the human's environment keeps secrets.

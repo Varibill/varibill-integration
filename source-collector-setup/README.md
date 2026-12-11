@@ -15,6 +15,24 @@ The guides are written for AI agents working with a human. A person can read the
 
 Steps 1 and 2 are needed once, to set up a workspace. Step 3 is the reference for every collector you build.
 
+## Start the setup
+
+Paste this prompt into your AI agent (for example Claude Code, GitHub Copilot or Cursor):
+
+```text
+Initiate: set up my Varibill Source Collector workspace. Read and follow the official guide at
+https://raw.githubusercontent.com/Varibill/varibill-integration/main/source-collector-setup/workspace-setup-initiate.md
+```
+
+If your agent can't read `raw.githubusercontent.com`, use the same guide on `github.com` instead:
+
+```text
+Initiate: set up my Varibill Source Collector workspace. Read and follow the official guide at
+https://github.com/Varibill/varibill-integration/blob/main/source-collector-setup/workspace-setup-initiate.md
+```
+
+The agent explains the two ways to set up a workspace, asks which one you want, and then follows that setup guide with you.
+
 ## Folder contents
 
 | Path | Contents |
