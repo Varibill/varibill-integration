@@ -1,5 +1,7 @@
 # Varibill Source Collector — BaseData Field and Validation Guide (for AI agents)
 
+**Version 2.0**
+
 ## 0. How to read this guide
 
 ### 0.1 Reading order
@@ -148,7 +150,7 @@ Terms used below:
 | Discrete, Average, Maximum, End of Cycle | The current count or size of the item when collected. | The collection date (section 5.6). | Send at least one reading per day while the item exists. [Confirmed mechanism; Guidance] When an item ends: with Prorate on, billing stops at its last reading. With Prorate off, the last value carries to the cycle end; a final reading with `Quantity` 0 lowers Discrete, Average and End of Cycle, but not Maximum, where the peak stands. [Inferred from the confirmed rules above] |
 | Cumulative | The usage for that reading only, not a running total. | The usage date from the source, deterministic (section 5.6). | A resend with a different date is billed again. [Confirmed] |
 | Delta | The running meter value (total so far). | The meter reading time from the source. | Readings must keep their order; a corrected value lower than the previous one is billed as a reset. [Confirmed] |
-| Rated data | Informational; shown on the invoice. | The charge date from the source, deterministic (section 5.6). | `Total` drives the amount (section 5.8). [Confirmed] |
+| Rated data | Informational; shown on the invoice. | The charge date from the source, deterministic (section 5.6). | `Total` drives the amount (section 5.8). Optional `StartDate` / `EndDate` set the period shown on the invoice line (section 5.10). [Confirmed] |
 
 ---
 
@@ -176,6 +178,7 @@ What Varibill does with the result, whatever processing produced it, is fixed. K
 - **`Quantity`** (unrated) is what Varibill prices, after the Product's conversion rule. For rated data it is shown on the invoice but does not affect the amount.
 - **`Total`** (rated) is the basis of the billed amount. Varibill applies the contract's markup, converts the currency and adds tax on top, so `Total` is expected to exclude tax and to be in the agreed currency (section 5.8).
 - **`Cost`** (rated) is used for cost and margin reporting only. It never changes the invoice.
+- **`StartDate` / `EndDate`** (rated, optional) only set the period shown on the invoice line. They never change the amount.
 - **Recalculated values** resent for the same reading overwrite the stored value while it is unbilled. A reading that is already billed is not billed again (section 7.2).
 
 ---
@@ -256,7 +259,7 @@ Important details:
 
 ### 5.1 Summary
 
-Both endpoints use the same fields; `Total` and `Cost` exist **only** on `/Rated`.
+Both endpoints use the same fields; `Total`, `Cost`, `StartDate` and `EndDate` exist **only** on `/Rated`.
 
 Each field below describes what the value must **represent and look like when it reaches Varibill**, and how Varibill validates and uses it. The collector may take a value straight from the source or produce it by any processing its requirements need (section 3.1). Example values are invented and show format only.
 
@@ -271,6 +274,8 @@ Each field below describes what the value must **represent and look like when it
 | `Total` | number | decimal; up to 10 decimal places kept | **Yes (Rated)** | — | ✓ | No |
 | `Cost` | number | decimal; up to 10 decimal places kept | **Yes (Rated)** | — | ✓ | No |
 | `Tag` | string or null | 0–400 characters | No | ✓ | ✓ | No |
+| `StartDate` | string (date-time) or null | ISO 8601, UTC | No (only with `EndDate`) | — | ✓ | No |
+| `EndDate` | string (date-time) or null | ISO 8601, UTC; not before `StartDate` | No (only with `StartDate`) | — | ✓ | No |
 
 [Confirmed: types, limits, required flags, identity]
 
@@ -300,7 +305,7 @@ Each field below describes what the value must **represent and look like when it
 - Composite values: parts can be joined with a separator when one ID is not unique enough or a hierarchy is needed, e.g. `{partnerId}#{customerId}`. `#` is the usual separator. [Guidance]
 - Optional vendor prefix (e.g. `ACME#123456`) keeps values from different vendors apart. Agree prefixes with the human. [Guidance]
 - **Granularity decides invoicing.** The identifier decides which contract, and therefore which invoice, the data lands on. A finer value (subscription, department, site) is right only if the tenant wants to bill at that level and will configure a Client Identification for every value. Ask. [Inferred]
-- Trim leading and trailing whitespace before sending. [Guidance — see 5.10]
+- Trim leading and trailing whitespace before sending. [Guidance — see 5.12]
 
 **API validation.** [Confirmed]
 - Required. `null`, empty `""` and whitespace-only values fail.
@@ -457,7 +462,26 @@ Each field below describes what the value must **represent and look like when it
 
 **API validation.** [Confirmed] Required on `/Rated`. No range check.
 
-### 5.10 `Tag` — human-readable context
+### 5.10 `StartDate` and `EndDate` (Rated only, optional) — the period a charge covers
+
+**What it means.** The period a rated charge line covers, such as a subscription term, renewal period or usage period.
+
+**What Varibill does with it.** [Confirmed]
+- The rated invoice line shows this period instead of the billing period, also for a Product billed in advance.
+- It does **not** change the amount, `Quantity`, `Cost`, or which billing cycle bills the reading (`LastSeenDate` decides that).
+- Readings with different periods, or with and without a period, appear on separate invoice lines.
+- Not part of the record identity.
+
+**What the value should represent.** The period the source gives for the charge line, e.g. its charge start and end dates. Leave both out when there is none; the line then shows the billing period. [Guidance]
+
+**How to format it.** ISO 8601 date or UTC date-time, as for `LastSeenDate`, e.g. `2026-11-01` and `2026-11-30`. `EndDate` is the last day of the period. [Inferred]
+
+**API validation.** [Confirmed]
+- Optional, but send **both or neither**: "A rated record needs both a start date and an end date, or neither."
+- `EndDate` must not be before `StartDate`: "A rated record cannot have an end date before its start date."
+- Failure rejects the whole request with 400.
+
+### 5.11 `Tag` — human-readable context
 
 **What it means.** Free text for people. Its main purpose is to let the tenant **create missing Clients and Products** without going back to the vendor's portal. [Confirmed — Varibill staff]
 
@@ -474,7 +498,7 @@ Each field below describes what the value must **represent and look like when it
 
 **API validation.** [Confirmed] Optional. `null` or missing is allowed and stored as empty. More than 400 characters fails and rejects the whole request, so **truncate to 400** before sending. [Guidance] Never put secrets in it.
 
-### 5.11 Whitespace, case and separators (applies to all four identifiers)
+### 5.12 Whitespace, case and separators (applies to all four identifiers)
 
 - **Case:** identity comparison is **case-insensitive** (`ABC` and `abc` are the same record), but the original case is stored. [Confirmed]
 - **Whitespace:** values are **not trimmed**. A trailing space produces a **different record** (different identity) that still matches the **same** product or client identifier (database comparisons ignore trailing spaces). Result: unexpected duplicates. **Trim every identifier before sending.** [Confirmed no trimming; Inferred effect; Guidance]
@@ -526,6 +550,7 @@ Every record in the array is validated against these rules **before anything is 
 | `Quantity` | Required; any value | — |
 | `Total`, `Cost` (Rated) | Required; any value | — |
 | Rated cross-field rule | If `Quantity` = 0 then `Total` must be 0 | "A rated record cannot have a quantity of 0 with a total not equal to 0" |
+| `StartDate`, `EndDate` (Rated) | Optional; both or neither; `EndDate` not before `StartDate` | "A rated record needs both a start date and an end date, or neither." · "A rated record cannot have an end date before its start date." |
 
 How failures behave: [Confirmed]
 
@@ -574,7 +599,7 @@ The batch's *Duplicate* count is computed as New − Updated and is not reliable
 |---|---|---|
 | New record or new date | Inserted as a new, unbilled reading | Same |
 | Same record + same date again, **same values** | No change | No change |
-| Same record + same date again, **different values** | `Quantity` overwritten in place | `Quantity`, `Total`, `Cost`, `Tag` overwritten in place |
+| Same record + same date again, **different values** | `Quantity` overwritten in place | `Quantity`, `Total`, `Cost`, `Tag`, `StartDate`, `EndDate` overwritten in place |
 | Same record, new `Tag` | Stored Tag replaced (also `RecordIdentifier` if it is ignored) | Same |
 | Same record + same date **twice in one request** | Collapsed into one reading with the **highest** `Quantity` — **not summed** | **One** row kept (highest `Total`, then highest `Quantity`); the others are **dropped** |
 | Reading already **billed**, resent with different values | Overwritten, **not billed again**, no warning | Same |
@@ -614,6 +639,7 @@ The batch's *Duplicate* count is computed as New − Updated and is not reliable
 | 13 | Whether personal data may appear in identifiers or `Tag` | Privacy. |
 | 14 | Collection behaviour (Point-in-Time, Period-Based, Historically Capable) and whether a back-fill date range is wanted | Recovery after failures. |
 | 15 | Any selection, transformation or calculation the requirements call for: which data is included or left out, and how identifiers, `Quantity`, `Total`, `Cost` and `Tag` are derived | Section 3.1. Varibill only sees and bills what is submitted. |
+| 16 | For rated data: whether the source gives a period for each charge line | Section 5.10. |
 
 ### 8.2 Mapping worksheet (present the answers for approval)
 
@@ -628,6 +654,7 @@ The batch's *Duplicate* count is computed as New − Updated and is not reliable
 | Is there a charge amount? (→ Rated) | `Total` | Sell amount, excluding tax, in the agreed currency |
 | Is there a buy price? | `Cost` | From the source or calculated; often `Cost = Total` when there is none |
 | Which human-readable names go with the IDs above? | `Tag` | `Label: value` lines; ≤ 400 |
+| Does a rated charge line cover a period? | `StartDate` / `EndDate` | Both or neither; end not before start |
 
 ---
 
@@ -643,6 +670,7 @@ Because one bad record rejects a whole request and the response does not say whi
 - [ ] `Quantity` present and numeric, in the Product's unit, at most 10 decimal places, no more than 18 integer digits.
 - [ ] Negative values only where agreed with the human.
 - [ ] Rated: `Total` and `Cost` present and numeric; **if `Quantity` = 0 then `Total` = 0**.
+- [ ] Rated `StartDate` / `EndDate`: both or neither; `EndDate` not before `StartDate`.
 - [ ] Unrated: no `Total` / `Cost` fields.
 - [ ] Values the collector calculates or transforms still meet the field rules above, and the same input always gives the same output.
 - [ ] No secrets in any field.
@@ -720,12 +748,14 @@ Sent on every daily run for every assigned licence. A user who loses the licence
     "Quantity": 3,
     "Total": 206.64316,
     "Cost": 180.25,
+    "StartDate": "2026-11-01",
+    "EndDate": "2026-11-30",
     "Tag": "End Customer: Northwind Traders\nProduct Name: Plan A\nTerm: Monthly"
   }
 ]
 ```
 
-IDs go in the identifiers and names in the `Tag`. `LastSeenDate` is the charge date from the source data, so a re-run produces the same reading. `Total` is the amount to bill, excluding tax; `Cost` is the cost of the whole line.
+IDs go in the identifiers and names in the `Tag`. `LastSeenDate` is the charge date from the source data, so a re-run produces the same reading. `Total` is the amount to bill, excluding tax; `Cost` is the cost of the whole line; `StartDate` / `EndDate` give the period the charge covers.
 
 ### 10.4 Requests that are rejected (and why)
 
@@ -737,6 +767,7 @@ IDs go in the identifiers and names in the `Tag`. `LastSeenDate` is the charge d
 | `LastSeenDate` missing | 400; "Invalid Last Seen Date" |
 | `"LastSeenDate": "24/11/2026"` | 400 (body cannot be read) [Inferred] |
 | 60,000 records in one request | 400; nothing stored |
+| Rated record with `StartDate` but no `EndDate` | 400; "A rated record needs both a start date and an end date, or neither." |
 | Production credentials sent to staging | 401 |
 
 ### 10.5 Requests that are accepted but will not be billed as intended
@@ -762,7 +793,7 @@ IDs go in the identifiers and names in the `Tag`. `LastSeenDate` is the charge d
 | Negative `Quantity` for non-Cumulative products | Accepted, effect undefined | Agree with the human |
 | Currency of `Total` / `Cost` | Rule known (source currency of the rated price list's exchange rate, excluding tax); value is tenant-specific | Ask the human |
 | Whether a run with no data should post `[]` | Possible; counts as a successful run for missed-run alerts | Ask the human |
-| Exact text of the standard required / maximum-length messages | Not documented; messages name the field, not the record | Do not parse message text; rely on status codes and your own pre-validation |
+| Exact text of the standard required / maximum-length messages | Not documented; messages name the field, not the record | Do not parse message text; rely on status codes and your own pre-validation |
 
 ---
 

@@ -1,5 +1,7 @@
 # Varibill Source Collector — Start Here: Initiate Workspace Setup (for AI agents)
 
+**Version 1.0**
+
 This is the **starting point** for setting up a workspace to build Varibill Source Collectors. Read it when the user sends you the **Initiate** command.
 
 Your job in this guide is small:

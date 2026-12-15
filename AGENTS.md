@@ -52,6 +52,16 @@ For example, a PowerShell collector named `ExampleReseller` for a vendor named `
 
 Never change, rename, move or remove [`source-collector-setup/source-collector-basedata-guide.md`](source-collector-setup/source-collector-basedata-guide.md). It is the authority on what a collector sends to Varibill, and a changed copy would let a collector pass rules it should fail. If you think it is wrong, out of date or doesn't cover your case, tell the human; don't edit it or work around it.
 
+The only exception is a workspace update: while you follow the official workspace update guide (`source-collector-setup/workspace-setup-update.md`, read from Varibill's repository, not from this workspace), you may replace this file with Varibill's official copy if the human approves it in that guide's plan. Never edit it in any other way.
+
 ## Secrets
 
 The Tenant Key, Source Collector Key and Source Collector Secret are secrets, as are any credentials for the vendor's system. Never hard-code, commit, log or echo them. Read them at run time from wherever the human's environment keeps secrets.
+
+## Workspace key
+
+This key identifies a workspace made from Varibill's Source Collector repository. The workspace update guide (`source-collector-setup/workspace-setup-update.md`) compares it with the key in Varibill's own `AGENTS.md`, and only updates the workspace if the two match.
+
+Varibill workspace key: 37c07fd5-83eb-41a6-948a-aabaa38d21dc
+
+Never change, move or remove the key line above. The key is not a secret and doesn't protect anything; it only shows that this workspace and Varibill's repository belong together.
