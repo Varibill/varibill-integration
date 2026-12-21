@@ -251,10 +251,42 @@ git -C '{workspace_path}' rev-parse --show-toplevel
 
 | Result | `{workspace_type}` and what to do |
 |---|---|
-| An error that says `not a git repository`, or Git is not installed | `local`. Continue with step 4. But if the user gave a GitHub address in step 3.1, stop: this folder is not a copy of their repository. |
+| An error that says `not a git repository` | `local`. Continue with step 4. But if the user gave a GitHub address in step 3.1, stop: this folder is not a copy of their repository. |
+| Git is not installed or can't be run (for example `command not found` or `is not recognized`) | Not yet known: without Git, you can't tell whether this folder is a repository. Look for one yourself, as described below this table. |
 | Prints `{workspace_path}` (compare as paths: Git may use `/` instead of `\`, and on Windows case doesn't matter) | `github`. Continue with step 3.3. |
 | Prints a different path | The workspace sits inside another repository. Stop, tell the user, and ask what to do. |
 | Anything else | Stop. Show the user the message and ask what to do. Don't treat it as a pass. |
+
+**If Git is not installed or can't be run.** Never treat the workspace as local just because Git is missing: if it is a Git repository, a local update would skip every check in step 3.3 and copy files straight onto whatever branch is checked out. If the user gave a GitHub address in step 3.1, stop now: the update needs Git. Otherwise, look for a `.git` file or folder in `{workspace_path}` and in every folder above it, which is how Git itself finds a repository:
+
+```powershell
+# Windows PowerShell
+$dir = (Get-Item -LiteralPath '{workspace_path}' -Force).FullName
+$found = $null
+while ($dir) {
+    if (Test-Path -LiteralPath (Join-Path $dir '.git')) { $found = $dir; break }
+    $dir = Split-Path -Parent $dir
+}
+if ($found) { "Git repository found at: $found" } else { 'No Git repository found.' }
+```
+
+```bash
+# macOS / Linux
+dir="$(cd -- '{workspace_path}' && pwd -P)" || exit 1
+found=""
+while :; do
+  if [ -e "$dir/.git" ] || [ -L "$dir/.git" ]; then found="$dir"; break; fi
+  [ "$dir" = / ] && break
+  dir="$(dirname -- "$dir")"
+done
+if [ -n "$found" ]; then echo "Git repository found at: $found"; else echo "No Git repository found."; fi
+```
+
+| Result | What to do |
+|---|---|
+| `No Git repository found.` | `local`. Continue with step 4. |
+| `Git repository found at: ...` | Stop. Tell the user the workspace is inside a Git repository (show the folder) and this update needs Git to keep their work safe. They can install Git, or make sure it can be run, and then run this guide again. |
+| An error | Stop. Show the user the message and ask what to do. |
 
 ### 3.3 GitHub workspace checks
 
