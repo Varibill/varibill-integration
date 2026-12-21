@@ -534,11 +534,19 @@ update_entries=('<update entry 1>' '<update entry 2>')
 add_entries=('<add entry 1>' '<add entry 2>')
 [ -f "${download_root:?download_root is not set}/README.md" ] || { echo "download_root is not the downloaded repository." >&2; exit 1; }
 
+# sed -b reads bytes as they are. Git for Windows' sed needs it (without it, it drops CRs itself);
+# macOS sed has no -b and doesn't need it.
+sed_binary=""; if printf 'x' | sed -b '' > /dev/null 2>&1; then sed_binary="-b"; fi
+crlf_to_lf() {   # Print the file with each CRLF turned into LF; every other CR is kept (same as the PowerShell comparison).
+  # The X added at the end keeps a missing final newline (or a CR at the very end) visible as a difference,
+  # and makes sed's end-of-file handling, which differs between GNU and macOS, the same for both files.
+  { cat -- "$1"; printf 'X'; } | LC_ALL=C sed $sed_binary "s/$(printf '\r')\$//"
+}
 same_text() {   # 0 = same, 1 = different; stops the comparison if either file can't be read
   local f rc=0
   # Really read each file first: an unreadable file would otherwise compare as empty, and two of them as "unchanged".
   for f in "$1" "$2"; do cat -- "$f" > /dev/null || { echo "Cannot read $f." >&2; exit 1; }; done
-  cmp -s <(tr -d '\r' < "$1") <(tr -d '\r' < "$2") || rc=$?
+  cmp -s <(crlf_to_lf "$1") <(crlf_to_lf "$2") || rc=$?
   [ "$rc" -le 1 ] || { echo "Could not compare $1 and $2." >&2; exit 1; }
   return "$rc"
 }
