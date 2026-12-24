@@ -128,6 +128,8 @@ files_to_update:
 # A new file that is not on this list is reported, never added.
 files_to_add:
   - source-collector-setup/code-samples/
+  - GEMINI.md
+  - .github/copilot-instructions.md
 
 # Folders the local setup guide leaves out of a local workspace.
 # In a LOCAL workspace, files under these folders are never added or changed,
